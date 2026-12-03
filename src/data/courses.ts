@@ -37,7 +37,7 @@ export type Course = {
   contentTitle?: string;
   content: (string | Lesson)[];
   sections?: ExtraSection[];
-  page?: CoursePageInfo;
+  page: CoursePageInfo;
 };
 
 export type CoursePageInfo = {
@@ -72,6 +72,14 @@ export const COURSES: Course[] = [
     id: "fotografia",
     title: "Fundamentos<br>da fotografia",
     image: img("photo-1554048612-b6a482bc67e5"),
+    page: {
+      heroTitle: ["Fundamentos", "da fotografia"],
+      heroPosition: "center 40%",
+      heroColor: "#ff1f9a",
+      introTitle: ["Da primeira foto", "ao ensaio profissional"],
+      intro:
+        "Da primeira configuração da câmera até o seu <strong>primeiro ensaio fotográfico profissional</strong>. Em oito encontros com muita prática, você aprende <strong>exposição, composição, luz natural e artificial e direção de modelo</strong>, com duas saídas fotográficas e um projeto final em estúdio. Uma formação para quem quer parar de depender do modo automático e <strong>começar a fotografar com intenção</strong>.",
+    },
     hours: "16 horas (8 aulas de 2 horas)",
     format: "Presencial — com 2 saídas fotográficas e projeto final",
     methodology: "80% prática e 20% teoria",
@@ -821,6 +829,14 @@ export const COURSES: Course[] = [
     id: "bootcamp-cores",
     title: "Boot camp<br>cores na direção<br>de fotografia",
     image: img("photo-1541701494587-cb58502866ab"),
+    page: {
+      heroTitle: ["Bootcamp", "de cores"],
+      heroColor: "#ffe600",
+      headerAccent: "#ffe600",
+      introTitle: ["A cor como", "narrativa"],
+      intro:
+        "Uma <strong>imersão intensiva de fim de semana</strong> sobre o uso da cor como ferramenta narrativa na fotografia e no audiovisual. Teoria, <strong>referências de cinema e publicidade</strong> e muita prática com gelatinas, luz colorida e color grading, para você sair criando imagens com <strong>paletas intencionais e memoráveis</strong>.",
+    },
     hours: "16 horas (imersão de fim de semana)",
     format: "Presencial — imersão intensiva",
     description:
@@ -839,7 +855,7 @@ export const COURSES: Course[] = [
 
 export const findCourse = (id?: string | null) => COURSES.find((c) => c.id === id);
 
-export const courseLink = (c: Course) => (c.page ? `/cursos/${c.id}` : `?curso=${c.id}`);
+export const courseLink = (c: Course) => `/cursos/${c.id}`;
 
 export const plainTitle = (html: string) =>
   html.replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();

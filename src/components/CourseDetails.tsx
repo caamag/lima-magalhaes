@@ -1,17 +1,21 @@
+import type { CSSProperties, ReactNode } from "react";
 import type { Course, Lesson } from "../data/courses";
-import {
-  DEFAULT_PAYMENT,
-  DEFAULT_PRICE,
-  INSTALLMENTS,
-  brl,
-  installmentValue,
-  plainTitle,
-} from "../data/courses";
-import { ADDRESS, MAPS_LINK, whatsappLink } from "../config";
+import { DEFAULT_PAYMENT, DEFAULT_PRICE, INSTALLMENTS, brl, installmentValue } from "../data/courses";
+import { ADDRESS, MAPS_LINK } from "../config";
 import Html from "./Html";
+import { Check, Cta } from "./ui";
 
-const h4 = "mt-[22px] mb-2 font-head text-[13px] font-semibold uppercase text-ink";
-const h5 = "mt-2 mb-1.5 font-head text-xs font-semibold uppercase text-pink";
+const h3 = "font-head text-[22px] font-bold tracking-[-.01em] text-ink md:text-[26px]";
+const h5 = "mt-3 mb-2 font-head text-[11px] font-semibold uppercase tracking-[.14em] text-pink";
+
+function Block({ title, children, delay = 0 }: { title: string; children: ReactNode; delay?: number }) {
+  return (
+    <div data-reveal style={{ "--reveal-delay": `${delay}ms` } as CSSProperties} className="border-t border-black/8 pt-10">
+      <h3 className={`${h3} mb-6`}>{title}</h3>
+      {children}
+    </div>
+  );
+}
 
 function Bullets({ items }: { items: string[] }) {
   return (
@@ -26,17 +30,17 @@ function Bullets({ items }: { items: string[] }) {
 function LessonItem({ lesson }: { lesson: Lesson }) {
   return (
     <li>
-      <details className="lesson border-b border-[#eee] pb-2">
-        <summary className="relative flex cursor-pointer flex-col pr-[26px]">
-          <span className="font-head text-[13.5px] font-semibold uppercase text-ink">{lesson.title}</span>
-          {lesson.theme && <span className="text-[13.5px] italic text-muted">{lesson.theme}</span>}
+      <details className="lesson">
+        <summary className="relative flex cursor-pointer flex-col py-4 pr-14 pl-14">
+          <span className="font-head text-[15px] font-semibold text-ink">{lesson.title}</span>
+          {lesson.theme && <span className="text-[14px] text-muted italic">{lesson.theme}</span>}
           {lesson.badge && (
-            <span className="mt-1.5 self-start bg-pink px-2 py-0.5 font-head text-[10.5px] font-semibold uppercase tracking-[.04em] text-white">
+            <span className="mt-2 self-start rounded-full bg-pink px-2.5 py-0.5 font-head text-[10.5px] font-semibold tracking-[.04em] text-white uppercase">
               {lesson.badge}
             </span>
           )}
         </summary>
-        <div className="pt-2.5 pb-1">
+        <div className="px-5 pb-5 md:pl-14">
           {lesson.topics && (
             <>
               <h5 className={h5}>Conteúdo</h5>
@@ -45,17 +49,17 @@ function LessonItem({ lesson }: { lesson: Lesson }) {
           )}
           {lesson.practice && (
             <>
-              <h5 className={h5}>
+              <h5 className={`${h5} mt-5`}>
                 Atividade prática
                 {lesson.practiceDuration && (
-                  <span className="font-body font-normal normal-case text-muted"> ({lesson.practiceDuration})</span>
+                  <span className="font-body font-normal tracking-normal text-muted normal-case"> ({lesson.practiceDuration})</span>
                 )}
               </h5>
               <Bullets items={lesson.practice} />
             </>
           )}
           {lesson.delivery && (
-            <p className="mt-2.5 text-[13.5px] text-[#444]">
+            <p className="mt-4 rounded-xl bg-light px-4 py-3 text-[14px] text-[#444]">
               <strong>Entrega:</strong> {lesson.delivery}
             </p>
           )}
@@ -65,98 +69,134 @@ function LessonItem({ lesson }: { lesson: Lesson }) {
   );
 }
 
-export default function CourseDetails({ course }: { course: Course }) {
-  const name = plainTitle(course.title);
+export function courseFacts(course: Course) {
+  return [
+    { label: "Carga horária", value: course.hours },
+    course.duration && { label: "Duração", value: course.duration },
+    course.format && { label: "Formato", value: course.format },
+    course.methodology && { label: "Metodologia", value: course.methodology },
+  ].filter(Boolean) as { label: string; value: string }[];
+}
+
+/** Card de preço + CTA. Usado na coluna fixa e repetido ao longo da página. */
+export function PriceCard({ course, href, dark }: { course: Course; href: string; dark?: boolean }) {
   const price = course.price ?? DEFAULT_PRICE;
+  return (
+    <div
+      className={`overflow-hidden rounded-[28px] p-6 md:p-7 ${
+        dark ? "glass text-white" : "bg-white shadow-[var(--shadow-card)] ring-1 ring-black/5"
+      }`}
+    >
+      <span className={`eyebrow ${dark ? "eyebrow-light" : ""}`}>Investimento</span>
+      <div className="mt-4 leading-tight">
+        <span className={`block text-[13px] ${dark ? "text-white/60" : "text-muted"}`}>{INSTALLMENTS}x de</span>
+        <span className="font-head text-[40px] font-bold tracking-[-.02em] text-pink">{brl(installmentValue(price))}</span>
+        <span className={`block text-[14px] ${dark ? "text-white/70" : "text-muted"}`}>
+          ou <strong className={dark ? "text-white" : "text-ink"}>{brl(price)}</strong> à vista no PIX
+        </span>
+      </div>
+      <ul className={`mt-5 grid gap-2 text-[14px] ${dark ? "text-white/80" : "text-[#4a4a4a]"}`}>
+        {[...(course.payment ?? DEFAULT_PAYMENT), "Aulas presenciais em Mogi das Cruzes"].map((p) => (
+          <li key={p} className="flex items-center gap-2">
+            <Check className="size-4 shrink-0 text-pink" />
+            {p}
+          </li>
+        ))}
+      </ul>
+      <Cta href={href} block icon="whats" className="mt-6">
+        Quero me inscrever
+      </Cta>
+      <p className={`mt-3 text-center text-[12px] ${dark ? "text-white/50" : "text-muted"}`}>
+        Você será atendido pelo WhatsApp em instantes.
+      </p>
+    </div>
+  );
+}
+
+export default function CourseDetails({ course, href }: { course: Course; href: string }) {
   const description = ([] as string[]).concat(course.description);
 
   return (
-    <div className="text-sm text-muted">
-      <div className="mt-4 mb-2 flex flex-wrap gap-x-6 gap-y-2 text-[13.5px]">
-        <span>
-          <strong className="text-pink">Carga horária:</strong> {course.hours}
-        </span>
-        {course.duration && (
-          <span>
-            <strong className="text-pink">Duração:</strong> {course.duration}
-          </span>
-        )}
-        {course.format && (
-          <span>
-            <strong className="text-pink">Formato:</strong> {course.format}
-          </span>
-        )}
-        {course.methodology && (
-          <span>
-            <strong className="text-pink">Metodologia:</strong> {course.methodology}
-          </span>
-        )}
+    <div className="grid gap-12 text-[15px] leading-relaxed text-[#4a4a4a]">
+      {/* fatos rápidos */}
+      <div className="grid gap-3 sm:grid-cols-2" data-stagger="80" data-stagger-type="scale">
+        {courseFacts(course).map((f) => (
+          <div key={f.label} className="rounded-2xl bg-light px-5 py-4">
+            <span className="block font-head text-[11px] font-semibold tracking-[.14em] text-pink uppercase">{f.label}</span>
+            <span className="mt-1 block font-head text-[15px] font-semibold text-ink">{f.value}</span>
+          </div>
+        ))}
       </div>
 
       {course.notice && (
-        <p className="mt-1 mb-1.5 border-l-[3px] border-pink bg-light px-3.5 py-2.5 text-[13.5px] font-semibold text-ink">
+        <p data-reveal className="flex items-start gap-3 rounded-2xl bg-pink-soft px-5 py-4 font-semibold text-ink">
+          <span className="mt-1.5 size-2 shrink-0 animate-pulse rounded-full bg-pink" />
           {course.notice}
         </p>
       )}
 
-      <h4 className={h4}>Sobre o curso</h4>
-      <div className="grid gap-2.5">
-        {description.map((p) => (
-          <Html key={p} as="p" html={p} />
-        ))}
-      </div>
-
-      {course.highlight && (
-        <blockquote className="mt-6 bg-dark px-6 py-5 text-white">
-          <p className="font-head text-lg font-semibold uppercase leading-snug sm:text-xl">
-            <span className="text-pink">“</span>
-            {course.highlight.title}
-            <span className="text-pink">”</span>
-          </p>
-          {course.highlight.text && (
-            <p className="mt-2 text-[13.5px] leading-relaxed text-white/75">{course.highlight.text}</p>
-          )}
-        </blockquote>
-      )}
+      <Block title="Sobre o curso">
+        <div className="grid gap-4">
+          {description.map((p) => (
+            <Html key={p} as="p" html={p} className="[&_strong]:text-ink" />
+          ))}
+        </div>
+        {course.highlight && (
+          <blockquote className="relative mt-8 overflow-hidden rounded-[24px] bg-dark px-7 py-8 text-white">
+            <span aria-hidden className="absolute -top-6 right-4 font-serif text-[160px] leading-none text-pink/25">”</span>
+            <p className="relative font-head text-xl leading-snug font-semibold sm:text-2xl">{course.highlight.title}</p>
+            {course.highlight.text && <p className="relative mt-3 text-[15px] text-white/70">{course.highlight.text}</p>}
+          </blockquote>
+        )}
+      </Block>
 
       {course.audience && (
-        <>
-          <h4 className={h4}>Para quem é</h4>
+        <Block title="Para quem é">
           <Bullets items={course.audience} />
-        </>
+        </Block>
       )}
       {course.outcomes && (
-        <>
-          <h4 className={h4}>Ao final do curso, você será capaz de</h4>
+        <Block title="Ao final do curso, você será capaz de">
           <Bullets items={course.outcomes} />
-        </>
+        </Block>
       )}
       {course.requirements && (
-        <>
-          <h4 className={h4}>Requisitos</h4>
+        <Block title="Requisitos">
           <Bullets items={course.requirements} />
-        </>
+        </Block>
       )}
 
-      <h4 className={h4}>{course.contentTitle ?? "Conteúdo programático"}</h4>
-      <ol className="numbered">
-        {course.content.map((item) =>
-          typeof item === "string" ? <li key={item}>{item}</li> : <LessonItem key={item.title} lesson={item} />,
-        )}
-      </ol>
+      <Block title={course.contentTitle ?? "Conteúdo programático"}>
+        <ol className="numbered">
+          {course.content.map((item) =>
+            typeof item === "string" ? <li key={item}>{item}</li> : <LessonItem key={item.title} lesson={item} />,
+          )}
+        </ol>
+      </Block>
+
+      {/* CTA no meio do conteúdo */}
+      <div data-reveal="scale" className="relative overflow-hidden rounded-[28px] bg-pink px-7 py-8 text-white md:flex md:items-center md:justify-between md:gap-6 md:px-10">
+        <div aria-hidden className="absolute -top-16 -right-10 size-48 rounded-full bg-white/15 blur-2xl" />
+        <div className="relative">
+          <p className="font-head text-xl font-bold md:text-2xl">Gostou do conteúdo?</p>
+          <p className="mt-1 text-white/85">Garanta sua vaga antes que a turma feche.</p>
+        </div>
+        <Cta href={href} variant="dark" icon="whats" className="relative mt-5 md:mt-0">
+          Quero me inscrever
+        </Cta>
+      </div>
 
       {course.sections?.map((s) => {
         const List = s.ordered ? "ol" : "ul";
         return (
-          <div key={s.title}>
-            <h4 className={h4}>{s.title}</h4>
-            {s.intro && <Html as="p" className="mb-2 [&_strong]:text-[#444]" html={s.intro} />}
+          <Block key={s.title} title={s.title}>
+            {s.intro && <Html as="p" className="mb-4 [&_strong]:text-ink" html={s.intro} />}
             {s.stats && (
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+              <div className="mb-4 grid gap-3 sm:grid-cols-3">
                 {s.stats.map((st) => (
-                  <div key={st.label} className="border-l-[3px] border-pink bg-light px-4 py-3">
-                    <span className="block font-head text-[22px] font-bold leading-tight text-pink">{st.value}</span>
-                    <span className="text-[13px] text-[#555]">{st.label}</span>
+                  <div key={st.label} className="rounded-2xl bg-dark px-5 py-4 text-white">
+                    <span className="block font-head text-[26px] leading-tight font-bold text-pink">{st.value}</span>
+                    <span className="text-[13px] text-white/70">{st.label}</span>
                   </div>
                 ))}
               </div>
@@ -168,53 +208,23 @@ export default function CourseDetails({ course }: { course: Course }) {
                 ))}
               </List>
             )}
-            {s.outro && <Html as="p" className="mt-2.5" html={s.outro} />}
-          </div>
+            {s.outro && <Html as="p" className="mt-4 [&_strong]:text-ink" html={s.outro} />}
+          </Block>
         );
       })}
 
-      <h4 className={h4}>Local das aulas</h4>
-      <p className="text-[#555]">
-        <strong className="text-ink">{ADDRESS.place}</strong>
-        <br />
-        {ADDRESS.street}
-        <br />
-        {ADDRESS.rooms} · {ADDRESS.city}
-        <br />
-        <a href={MAPS_LINK} target="_blank" rel="noopener" className="text-[13px] font-semibold text-pink hover:underline">
-          Ver no mapa ›
+      <Block title="Local das aulas">
+        <p>
+          <strong className="font-head text-ink">{ADDRESS.place}</strong>
+          <br />
+          {ADDRESS.street}
+          <br />
+          {ADDRESS.rooms} · {ADDRESS.city}
+        </p>
+        <a href={MAPS_LINK} target="_blank" rel="noopener" className="mt-3 inline-block font-head text-[13px] font-semibold text-pink hover:underline">
+          Ver no mapa →
         </a>
-      </p>
-
-      <div className="mt-[26px] mb-5 flex flex-wrap items-center justify-between gap-4 border-l-[3px] border-pink bg-light px-[22px] py-[18px]">
-        <div>
-          <span className="block text-[11px] uppercase tracking-[.08em] text-muted">Investimento</span>
-          <span className="block font-head text-[26px] font-bold leading-[1.1] text-pink sm:text-[30px]">
-            {brl(price)}
-          </span>
-          <span className="mt-1 block text-[13px] text-[#555]">
-            ou <strong className="font-head text-[15px] text-ink">{INSTALLMENTS}x de {brl(installmentValue(price))}</strong> no
-            cartão
-          </span>
-        </div>
-        <ul className="text-[13px] text-[#555]">
-          {(course.payment ?? DEFAULT_PAYMENT).map((p) => (
-            <li key={p}>
-              <span className="font-bold text-pink">✓ </span>
-              {p}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <a
-        href={whatsappLink(`Olá! Tenho interesse nas próximas turmas do curso "${name}".`)}
-        target="_blank"
-        rel="noopener"
-        className="btn block w-full py-3.5 text-center"
-      >
-        Quero me inscrever
-      </a>
+      </Block>
     </div>
   );
 }
